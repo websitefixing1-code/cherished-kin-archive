@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#26F7FD"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/>
+      <stop offset="0.45" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <!-- rounded square background -->
+  <rect x="16" y="16" width="480" height="480" rx="140" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="140" fill="url(#sheen)"/>
+  <!-- chat bubble -->
+  <g>
+    <path d="M256 128c-79.4 0-144 51.6-144 115.2 0 36.4 19.6 68.9 50.4 90.6-3.2 17.4-11.6 33.4-24.4 46.2-3.4 3.4-1.2 9.2 3.6 10 26.4 4.4 53-2.8 73.8-18.6 13.2 2.8 27 4.2 40.6 4.2 79.4 0 144-51.6 144-115.2S335.4 128 256 128z" fill="#0B1526"/>
+    <!-- three dots -->
+    <circle cx="200" cy="243" r="17" fill="#26F7FD"/>
+    <circle cx="256" cy="243" r="17" fill="#26F7FD"/>
+    <circle cx="312" cy="243" r="17" fill="#26F7FD"/>
+  </g>
+</svg>

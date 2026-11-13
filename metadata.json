@@ -1,0 +1,7 @@
+{
+  "name": "Baba Gaming",
+  "description": "Instant game top-ups and premium digital subscriptions at Baba Gaming.",
+  "capabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

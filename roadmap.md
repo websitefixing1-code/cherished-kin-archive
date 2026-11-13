@@ -1,0 +1,19 @@
+- [x] Confirm the reported TypeScript diagnostic is stale: `src/lib/utils.ts` has six lines and the current typecheck passes.
+- [x] Trace Mobile Legends wallet and QR checkout, payment completion, admin order lists, and UG client calls.
+- [x] Apply approved source changes: H3 secret-name validation; H6 password recovery route; H7 replace simulated legacy auth with real login; targeted source-map-js/js-yaml overrides; remove typography plugin after confirming no prose utility usage and successful production build.
+- [ ] H4 admin-role verification/removal — blocked: the required database-backed administrator role could not be safely checked without credentials and explicit data access; exception remains to preserve access.
+- [ ] H1, H2, H5, H8 staging investigation — blocked until isolated staging credentials, deployed contracts/migration state, and rollback plan are available and separately approved; no production changes made.
+- [x] QR checkout: send + server-link order details before QR, never place wallet order after direct payment, fix ML diamond-count price multiplier (tests in src/test/direct-checkout.test.ts).
+- [x] Restore the live UG service source (edge-functions/) and finish safe wallet/QR fulfillment; live as ug-mlbb v32.
+- [x] Deploy the UG service, two-minute scheduler, wallet refund function and 165 Diamonds correction to production.
+- [x] Verify tests, live health, balance and dry-run checking; scheduler confirmed returning OK.
+- [x] UG admin tab: Store orders view, Pricing tab, fixed product sync button, UG-tab prices pushed to the storefront.
+- [x] Finish and deploy payment-health and serialized payment-healer services; verify live runs and scheduler authentication.
+- [x] Add Payment Tests, Health Log and Incidents & Alerts; enforce QR pause in checkout and server.
+- [x] Finish duplicate-order warnings, accurate delivery wording and connection error explanations; remove repeated diamond-count price multiplication.
+- [x] Run 91 safety tests, all 44 wallet dry runs and all 44 unpaid per-pack QR checks (41 pass; three fee-balance refusals).
+- [ ] Publish the storefront payment changes.
+- [x] Recheck UG health: current live health reports orders_ok; actual paid delivery remains unverified.
+- [ ] Ez2Topup fee balance is insufficient for FF 50600 and ML 5532 / 9288 packs — owner must fund the merchant fee balance.
+- [ ] Admin/customer authenticated end-to-end verification — blocked by external unmanaged sign-in; no supplied session.
+- [ ] Verify one real 55 Diamonds Wallet Pay order — blocked until Player ID, Zone ID and a funded customer account are supplied; real QR Pay test is excluded.
