@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { fetchProviderStatus, mapStatus } from "../_shared/ez2topup.ts";
 import { FRIENDLY, logPaymentEvent } from "../_shared/paymentLog.ts";
+import { shouldCloseUnissuedQr } from "../_shared/providerVerification.ts";
 const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type" };
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { ...cors, "Content-Type": "application/json" } });
 const EXPIRY_GRACE_MS = 5 * 60_000;
@@ -17,7 +18,7 @@ Deno.serve(async (req) => {
       orderId = typeof body.order_id === "string" ? body.order_id : null;
     }
     if (!orderId || orderId.length > 64 || !/^[A-Za-z0-9-]+$/.test(orderId)) return json({ error: "We couldn't find this payment.", code: "invalid_order" }, 400);
-    const load = async () => (await admin.from("payments").select("order_id,user_id,amount,payment_status,qr_scanned,credited,completed_at,expires_at,failure_reason,verification_status").eq("order_id", orderId).maybeSingle()).data;
+    const load = async () => (await admin.from("payments").select("order_id,user_id,amount,payment_status,qr_scanned,credited,completed_at,expires_at,failure_reason,verification_status,qr_payload").eq("order_id", orderId).maybeSingle()).data;
     // deno-lint-ignore no-explicit-any
     const dto = (p: any, extra: Record<string, unknown> = {}) => ({
       order_id: p.order_id, amount: Number(p.amount), status: p.payment_status, qr_scanned: Boolean(p.qr_scanned),
@@ -36,6 +37,15 @@ Deno.serve(async (req) => {
       // Only log the first failure in a row to avoid flooding while the page polls.
       if (payment.verification_status !== "provider_unreachable") await log({ event_type: "verify_failed", error_code: "verify_timeout", error_message: msg });
       await admin.from("payments").update({ verification_status: "provider_unreachable", error_code: "verify_timeout", error_message: msg.slice(0, 1000), last_checked_at: new Date().toISOString() }).eq("order_id", orderId);
+      // QR creation timed out, so no QR exists and nothing can be paid: close it after expiry instead of leaving it Pending forever.
+      // failure_reason "gateway_timeout" keeps it reconcilable if the provider ever reports it paid.
+      if (payment.payment_status === "PENDING" && shouldCloseUnissuedQr(payment.qr_payload != null, payment.expires_at, Date.now(), EXPIRY_GRACE_MS)) {
+        await admin.from("payments").update({ payment_status: "FAILED", failure_reason: "gateway_timeout", error_code: "gateway_timeout", error_message: "QR was never issued; closed after expiry", updated_at: new Date().toISOString() }).eq("order_id", orderId).eq("payment_status", "PENDING").is("qr_payload", null);
+        await log({ event_type: "payment_expired", status_after: "FAILED", error_code: "gateway_timeout", error_message: "QR never issued" });
+        payment = await load();
+        if (payment) return json(dto(payment));
+        return json({ error: FRIENDLY.verify_pending }, 503);
+      }
       return json(dto(payment, { provider_unreachable: true, message: FRIENDLY.verify_pending })); // keep waiting, never assume success
     }
 
