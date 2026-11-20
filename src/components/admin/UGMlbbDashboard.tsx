@@ -21,6 +21,7 @@ import { paidOf } from "@/lib/ugMlbbApi";
 import { UGCoupons } from "./UGCoupons";
 import { UGStoreOrders } from "./UGStoreOrders";
 import { MLPricingEditor } from "./MLPricingEditor";
+import { MlbbModeToggle } from "./MlbbModeToggle";
 
 const statusVariant = (s: UGStatus): "default" | "secondary" | "destructive" | "outline" =>
   s === "completed" ? "default" : s === "failed" ? "destructive" : s === "refunded" || s === "cancelled" ? "outline" : "secondary";
@@ -74,6 +75,8 @@ export const UGMlbbDashboard = () => {
           <Button variant="outline" size="sm" onClick={() => { void load(); void loadRemote(); }}><RefreshCw className="h-4 w-4 mr-2" />Refresh</Button>
         </div>
       </div>
+
+      <MlbbModeToggle />
 
       <Tabs defaultValue="store">
         <TabsList className="flex-wrap h-auto">

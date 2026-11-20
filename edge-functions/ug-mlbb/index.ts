@@ -1,3 +1,4 @@
+import { isMlbbAutoEnabled } from "../_shared/mlbbMode.ts";
 import { FRIENDLY as PAY_FRIENDLY, logPaymentEvent } from "../_shared/paymentLog.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveUgProducts, classifyTopupResponse, decideOutcome, stateFromUgStatus, expandForPurchaseQuantity, ugCatalogIdForPackage, UG_MAX_RETRIES } from "./fulfillment.ts";
@@ -835,6 +836,7 @@ Deno.serve(async (req)=>{
     if (action === "process-product-order" || action === "topup-product-order") {
       const poId = String(body.id ?? body.product_order_id ?? "");
       if (!poId) return json({ success: false, error: "Missing order id" }, 400);
+      if (!(await isMlbbAutoEnabled(admin))) return json({ success: true, manual: true, status: "pending" });
 
       // Verify access: service role, admin, or customer who owns the order
       const key = req.headers.get("x-internal-key");
@@ -976,6 +978,7 @@ Deno.serve(async (req)=>{
       for (const o of data ?? []) await refresh(o.id);
       const { data: waiting } = await admin.from("ug_mlbb_orders").select("*").eq("status", "awaiting_payment").limit(20);
       for (const o of waiting ?? []) await checkPayment(o, false);
+      if (!(await isMlbbAutoEnabled(admin))) return json({ success: true, manual: true, checked: (data?.length ?? 0) + (waiting?.length ?? 0) });
       const { data: unsent } = await admin.from("ug_mlbb_orders").select("id").eq("status", "pending").eq("attempts", 0).not("paid_at", "is", null).limit(20);
       for (const o of unsent ?? []) await submit(o.id);
 
