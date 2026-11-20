@@ -17,3 +17,4 @@
 - [ ] Ez2Topup fee balance is insufficient for FF 50600 and ML 5532 / 9288 packs — owner must fund the merchant fee balance.
 - [ ] Admin/customer authenticated end-to-end verification — blocked by external unmanaged sign-in; no supplied session.
 - [ ] Verify one real 55 Diamonds Wallet Pay order — blocked until Player ID, Zone ID and a funded customer account are supplied; real QR Pay test is excluded.
+- [x] Make Mobile Legends Manual (OFF) the database, backend fallback and admin-toggle default; deploy and verify the live manual hold.

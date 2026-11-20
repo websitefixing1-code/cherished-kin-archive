@@ -39,13 +39,13 @@ export const MlbbModeToggle = () => {
             {auto !== null && <Badge variant={auto ? "default" : "secondary"}>{auto ? "Automatic" : "Manual"}</Badge>}
           </div>
           <p className="text-sm text-muted-foreground">
-            {auto === false
-              ? "Orders stay Pending and are not sent to the API. Mark them completed in Order Management."
-              : "Paid orders are delivered automatically through the API."}
+            {auto === true
+              ? "Paid orders are delivered automatically through the API."
+              : "Orders stay Pending and are not sent to the API. Mark them completed in Order Management."}
             {updatedAt && ` · Changed ${new Date(updatedAt).toLocaleString()}`}
           </p>
         </div>
-        <Switch checked={auto ?? true} disabled={auto === null || busy} onCheckedChange={change} aria-label="Mobile Legends auto delivery" />
+        <Switch checked={auto ?? false} disabled={auto === null || busy} onCheckedChange={change} aria-label="Mobile Legends auto delivery" />
       </CardContent>
     </Card>
   );
