@@ -1,0 +1,84 @@
+{
+  "captured_at": "2026-11-21T09:01:27.389Z",
+  "project_ref": "iwcqutzgtpbdowghalnl",
+  "source": "Supabase Management API",
+  "functions": [
+    {
+      "slug": "create-payment",
+      "version": 65,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "edge-functions/create-payment/index.ts"
+    },
+    {
+      "slug": "database-cleanup",
+      "version": 75,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "edge-functions/database-cleanup/index.ts"
+    },
+    {
+      "slug": "ff-verify",
+      "version": 5,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "edge-functions/ff-verify/index.ts"
+    },
+    {
+      "slug": "get-vapid-key",
+      "version": 85,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "edge-functions/get-vapid-key/index.ts"
+    },
+    {
+      "slug": "payment-callback",
+      "version": 50,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "edge-functions/payment-callback/index.ts"
+    },
+    {
+      "slug": "payment-healer",
+      "version": 2,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "edge-functions/payment-healer/index.ts"
+    },
+    {
+      "slug": "payment-health",
+      "version": 3,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "edge-functions/payment-health/index.ts"
+    },
+    {
+      "slug": "payment-status",
+      "version": 51,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "edge-functions/payment-status/index.ts"
+    },
+    {
+      "slug": "send-push-notification",
+      "version": 85,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "edge-functions/send-push-notification/index.ts"
+    },
+    {
+      "slug": "submit-credit-request",
+      "version": 67,
+      "status": "ACTIVE",
+      "verify_jwt": true,
+      "source_path": "edge-functions/submit-credit-request/index.ts"
+    },
+    {
+      "slug": "ug-mlbb",
+      "version": 38,
+      "status": "ACTIVE",
+      "verify_jwt": false,
+      "source_path": "edge-functions/ug-mlbb/index.ts"
+    }
+  ]
+}
