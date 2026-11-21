@@ -19,3 +19,4 @@
 - [ ] Verify one real 55 Diamonds Wallet Pay order — blocked until Player ID, Zone ID and a funded customer account are supplied; real QR Pay test is excluded.
 - [x] Make Mobile Legends Manual (OFF) the database, backend fallback and admin-toggle default; deploy and verify the live manual hold.
 - [x] Disable Mobile Legends name/UID API checks in Manual and remove the storefront verification prerequisite; deploy v37, verify live Manual responses, and pass all 101 regression tests. Paid authenticated checkout remains covered by the existing external-sign-in blocker above.
+- [x] Enforce Manual at every MLBB send boundary and persist/audit Manual on unavailable name checks or account-level delivery refusals; deployed ug-mlbb v38, verified live OFF/name-check bypass and desktop/mobile forms, passed 109 tests; paid checkout remains blocked by the existing external-sign-in limitation above.

@@ -1,4 +1,4 @@
-import { isMlbbAutoEnabled, withMlbbPlayerChecks } from "../_shared/mlbbMode.ts";
+import { disableMlbbAuto, isMlbbAccountUnavailable, isMlbbAutoEnabled, isMlbbCheckerUnavailable, withMlbbPlayerChecks } from "../_shared/mlbbMode.ts";
 import { FRIENDLY as PAY_FRIENDLY, logPaymentEvent } from "../_shared/paymentLog.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveUgProducts, classifyTopupResponse, decideOutcome, stateFromUgStatus, expandForPurchaseQuantity, ugCatalogIdForPackage, UG_MAX_RETRIES } from "./fulfillment.ts";
@@ -70,6 +70,11 @@ async function ug(path, init = {}, auth = true, retries = 3) {
   };
   for(let i = 0; i <= retries; i++){
     await throttle();
+    // The backend switch is checked at the actual send boundary, including every retry.
+    if (path === "/v1/mlbb/topup") {
+      const modeDb = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
+      if (!(await isMlbbAutoEnabled(modeDb))) return { status: 200, body: { success: true, manual: true, status: "pending" } };
+    }
     try {
       const res = await fetch(BASE + path, {
         ...init,
@@ -77,6 +82,12 @@ async function ug(path, init = {}, auth = true, retries = 3) {
         signal: AbortSignal.timeout(45_000)
       });
       const body = await res.json().catch(()=>({}));
+      if (path === "/v1/mlbb/topup" && isMlbbAccountUnavailable(body)) {
+        console.error("[MLBB-MODE] Provider account unavailable", res.status, JSON.stringify(body));
+        const modeDb = createClient(Deno.env.get("SUPABASE_URL"), Deno.env.get("SUPABASE_SERVICE_ROLE_KEY"));
+        await disableMlbbAuto(modeDb, String(body.error.code));
+        return { status: 200, body: { success: true, manual: true, status: "pending" } };
+      }
       last = {
         status: res.status,
         body
@@ -198,6 +209,7 @@ Deno.serve(async (req)=>{
   }
   // Send a paid order to UG exactly once (atomic claim), same idempotency key forever.
   async function submit(orderId) {
+    if (!(await isMlbbAutoEnabled(admin))) return;
     const { data: claimed } = await admin.rpc("ug_claim_submit", {
       p_order: orderId
     });
@@ -230,6 +242,12 @@ Deno.serve(async (req)=>{
       });
 
       const b = r.body ?? {};
+      if (b.manual) {
+        // Only release an entirely unsent order; partially sent combos need staff review.
+        if (i === 0) await admin.from("ug_mlbb_orders").update({ status: "pending", attempts: 0, updated_at: new Date().toISOString() }).eq("id", order.id).eq("status", "processing");
+        await log(order.id, i === 0 ? "pending" : "processing", "Automatic delivery stopped by backend Manual mode; complete manually.");
+        return;
+      }
       lastB = b;
       console.log(`[UG-TOPUP] Response for ${subRef} (${subProdId}): HTTP ${r.status}`, JSON.stringify(b));
 
@@ -373,6 +391,7 @@ Deno.serve(async (req)=>{
     const out = async (res) => ({ ...res, order: publicOrder(await loadPo(po.id)) });
     if (po.status === "completed") return out({ success: true, already: true, status: "completed" });
     if (po.status === "canceled") return out({ success: false, status: "canceled", error: po.cancellation_reason || "This order was cancelled." });
+    if (!(await isMlbbAutoEnabled(admin))) return out({ success: true, manual: true, status: po.status });
     if (po.status === "processing") return out(await refreshPo(po));
     if (po.status !== "pending") return out({ success: true, status: po.status });
 
@@ -420,6 +439,12 @@ Deno.serve(async (req)=>{
         headers: { "X-Idempotency-Key": idemKey },
         body: JSON.stringify({ product_id: productId, uid, zone_id: zone, reseller_reference: ref }),
       }, true, 0);
+      if (r.body?.manual) {
+        if (items.length) return out(await flagReview(po, { ...baseMeta, ug_items: items }, "Automatic mode turned OFF during delivery. Check delivered items and complete the remainder manually."));
+        await admin.from("product_orders").update({ status: "pending", processing_started_at: null, metadata: meta, updated_at: new Date().toISOString() }).eq("id", po.id).eq("status", "processing");
+        await poLog(po, "Manual delivery hold", "Backend Manual mode stopped automatic delivery before any provider request.");
+        return out({ success: true, manual: true, status: "pending" });
+      }
       const c = classifyTopupResponse(r.status, r.body);
       items.push({ ...c, product_id: productId, http: r.status, response: r.body, at: new Date().toISOString() });
       console.log(`[UG-TOPUP] ${ref} ${productId}: HTTP ${r.status} → ${c.state}${c.code ? ` (${c.code}: ${c.message})` : ""}`);
@@ -538,13 +563,19 @@ Deno.serve(async (req)=>{
       return json({ success: true, auto_enabled, verification_required: auto_enabled });
     }
     if (action === "player-info") {
+      const manualPlayer = () => json({ success: true, manual: true, verified: false, player_name: null, verification_required: false });
+      const checkerUnavailable = async (reason) => {
+        await disableMlbbAuto(admin, reason);
+        return manualPlayer();
+      };
       return await withMlbbPlayerChecks(admin,
-        () => json({ success: true, manual: true, verified: false, player_name: null }),
+        manualPlayer,
         async () => {
       const uid = String(body.uid ?? "").trim(), zone = String(body.zone_id ?? "").trim();
       if (!/^\d{3,15}$/.test(uid)) return json({ success: false, code: "INVALID_UID", message: "Please enter a valid Player ID (numbers only)." });
       if (!/^\d{1,8}$/.test(zone)) return json({ success: false, code: "INVALID_ZONE", message: "Please enter a valid Zone ID (numbers only)." });
       await throttle();
+      if (!(await isMlbbAutoEnabled(admin))) return manualPlayer();
       let res, b;
       try {
         console.log(`[UG-VERIFY] Checking MLBB player UID ${uid}, Zone ${zone}`);
@@ -562,13 +593,7 @@ Deno.serve(async (req)=>{
       } catch (e) {
         const timeout = String(e).includes("TimeoutError") || String(e).toLowerCase().includes("timed out");
         console.error("[UG-VERIFY] player-info fetch error", String(e));
-        return json({
-          success: false,
-          code: timeout ? "TIMEOUT" : "CONNECTION_ERROR",
-          message: timeout
-            ? "Account verification timed out. Please check your Player ID and Zone ID."
-            : "We couldn't reach the verification service. Please try again in a moment."
-        });
+        return checkerUnavailable(timeout ? "TIMEOUT" : "CONNECTION_ERROR");
       }
       if (res.ok && b?.success && b?.player_name) {
         let cleanName = String(b.player_name).replace(/\+/g, " ").trim();
@@ -578,6 +603,7 @@ Deno.serve(async (req)=>{
       }
       const code = b?.error?.code ?? (res.ok ? "NO_NAME" : "HTTP_" + res.status);
       console.error("[UG-VERIFY] player-info failed", res.status, JSON.stringify(b));
+      if (isMlbbCheckerUnavailable(res.status, String(code))) return checkerUnavailable(String(code));
       const msg = code === "PLAYER_NOT_FOUND" || code === "INVALID_UID" || code === "NO_NAME" || code === "VERIFICATION_FAILED"
         ? "No Mobile Legends account found with this Player ID and Zone ID. Please double-check both numbers."
         : res.status === 429 ? "Too many checks right now. Please wait a few seconds and try again."
@@ -998,6 +1024,7 @@ Deno.serve(async (req)=>{
       });
     }
     if (action === "retry") {
+      if (!(await isMlbbAutoEnabled(admin))) return json({ success: true, manual: true, status: "pending" });
       // Re-send with the SAME idempotency key
       const { data: o } = await admin.from("ug_mlbb_orders").select("*").eq("id", String(body.id ?? "")).single();
       if (!o || ![
@@ -1031,6 +1058,7 @@ Deno.serve(async (req)=>{
           idempotency_key: o.idempotency_key
         })
       });
+      if (r.body?.manual) return json({ success: true, manual: true, order: o });
       if (r.body?.success) await applyStatus(o.id, r.body.status ?? "processing", r.body);
       else if (r.body?.error?.code !== "CONNECTION_ERROR") await applyStatus(o.id, "failed", r.body);
       const { data } = await admin.from("ug_mlbb_orders").select("*").eq("id", o.id).single();
