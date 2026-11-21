@@ -61,19 +61,49 @@ const MobileLegends = () => {
   const [player, setPlayer] = useState<{ name: string; key: string } | null>(null);
   const [verifying, setVerifying] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
+  const [autoMode, setAutoMode] = useState<boolean | null>(null);
   const verifyReq = useRef(0);
   const idKey = `${formData.userId.trim()}|${formData.zoneId.trim()}`;
-  const verifiedName = player && player.key === idKey ? player.name : null;
+  const verifiedName = autoMode === true && player && player.key === idKey ? player.name : null;
+
+  useEffect(() => {
+    let active = true;
+    const loadMode = async () => {
+      try {
+        const r = await callUG<{ auto_enabled: boolean }>("processing-mode");
+        if (active) setAutoMode(r.auto_enabled === true);
+      } catch {
+        if (active) setAutoMode(false);
+      }
+    };
+    void loadMode();
+    const timer = setInterval(() => { void loadMode(); }, 15000);
+    window.addEventListener("focus", loadMode);
+    return () => { active = false; clearInterval(timer); window.removeEventListener("focus", loadMode); };
+  }, []);
+
+  useEffect(() => {
+    verifyReq.current++;
+    setPlayer(null);
+    setVerifying(false);
+    setVerifyError(null);
+  }, [autoMode]);
 
   const verifyPlayer = async () => {
+    if (autoMode !== true || verifiedName) return;
     const uid = formData.userId.trim(), zone = formData.zoneId.trim();
     if (!/^\d{3,15}$/.test(uid) || !/^\d{1,8}$/.test(zone)) return;
     const req = ++verifyReq.current;
     setVerifying(true);
     setVerifyError(null);
     try {
-      const r = await callUG<{ success: boolean; player_name?: string; message?: string }>("player-info", { uid, zone_id: zone });
+      const r = await callUG<{ success: boolean; manual?: boolean; player_name?: string; message?: string }>("player-info", { uid, zone_id: zone });
       if (req !== verifyReq.current) return;
+      if (r.manual) {
+        setAutoMode(false);
+        setPlayer(null);
+        return;
+      }
       if (r?.success && r.player_name) {
         setPlayer({ name: r.player_name, key: `${uid}|${zone}` });
       } else {
@@ -93,6 +123,7 @@ const MobileLegends = () => {
   // Automatically check the account shortly after the user stops typing
   useEffect(() => {
     setVerifyError(null);
+    if (autoMode !== true) return;
     if (!/^\d{3,15}$/.test(formData.userId.trim()) || !/^\d{1,8}$/.test(formData.zoneId.trim())) {
       verifyReq.current++;
       setVerifying(false);
@@ -102,7 +133,7 @@ const MobileLegends = () => {
     const t = setTimeout(() => { void verifyPlayer(); }, 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [idKey]);
+  }, [idKey, autoMode]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((p) => ({ ...p, [field]: value }));
@@ -140,7 +171,14 @@ const MobileLegends = () => {
       return;
     }
     if (!validate()) return;
-    if (!verifiedName) {
+    if (autoMode === null) return;
+    let verificationRequired = false;
+    try {
+      const mode = await callUG<{ auto_enabled: boolean }>("processing-mode");
+      verificationRequired = mode.auto_enabled === true;
+      setAutoMode(verificationRequired);
+    } catch { setAutoMode(false); }
+    if (verificationRequired && !verifiedName) {
       toast.error(verifying ? "Please wait, we're checking your account" : "Please verify your Mobile Legends account first");
       if (!verifying) void verifyPlayer();
       return;
@@ -217,7 +255,7 @@ const MobileLegends = () => {
     }
   };
 
-  const isFormValid = formData.userId.trim() && formData.zoneId.trim() && verifiedName && selectedPackage && !placing;
+  const isFormValid = formData.userId.trim() && formData.zoneId.trim() && autoMode !== null && (autoMode === false || verifiedName) && selectedPackage && !placing;
 
   return (
     <div className="min-h-screen bg-background pb-20">
@@ -250,6 +288,7 @@ const MobileLegends = () => {
                 verifying={verifying}
                 verifyError={verifyError}
                 onVerify={verifyPlayer}
+                verificationEnabled={autoMode === true}
               />
             </section>
 
@@ -288,9 +327,11 @@ const MobileLegends = () => {
                   ? "Enter User ID"
                   : !formData.zoneId
                   ? "Enter Zone ID"
-                  : verifying
+                  : autoMode === null
+                  ? "Loading..."
+                  : autoMode === true && verifying
                   ? "Checking account..."
-                  : !verifiedName
+                  : autoMode === true && !verifiedName
                   ? "Verify account first"
                   : !selectedPackage
                   ? "Select Diamond Pack"

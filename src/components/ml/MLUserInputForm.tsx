@@ -16,9 +16,10 @@ interface MLUserInputFormProps {
   verifying: boolean;
   verifyError: string | null;
   onVerify: () => void;
+  verificationEnabled: boolean;
 }
 
-export const MLUserInputForm = ({ formData, onChange, errors, playerName, verifying, verifyError, onVerify }: MLUserInputFormProps) => {
+export const MLUserInputForm = ({ formData, onChange, errors, playerName, verifying, verifyError, onVerify, verificationEnabled }: MLUserInputFormProps) => {
   const canVerify = /^\d{3,15}$/.test(formData.userId) && /^\d{1,8}$/.test(formData.zoneId);
   const isVerified = Boolean(playerName);
 
@@ -87,7 +88,7 @@ export const MLUserInputForm = ({ formData, onChange, errors, playerName, verify
         </div>
 
         {/* Account verification (live check with the game) */}
-        <div aria-live="polite">
+        {verificationEnabled && <div aria-live="polite">
           {isVerified ? (
             <div className="flex items-center gap-3 rounded-xl border border-emerald-400/40 bg-emerald-500/10 px-4 py-3">
               <Check className="w-5 h-5 text-emerald-400 shrink-0" />
@@ -119,7 +120,7 @@ export const MLUserInputForm = ({ formData, onChange, errors, playerName, verify
               <span>{canVerify ? "Check player name" : "Enter User ID and Zone ID to check"}</span>
             </button>
           )}
-        </div>
+        </div>}
 
         {/* WhatsApp Receipt field */}
         <div>

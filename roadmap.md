@@ -18,3 +18,4 @@
 - [ ] Admin/customer authenticated end-to-end verification — blocked by external unmanaged sign-in; no supplied session.
 - [ ] Verify one real 55 Diamonds Wallet Pay order — blocked until Player ID, Zone ID and a funded customer account are supplied; real QR Pay test is excluded.
 - [x] Make Mobile Legends Manual (OFF) the database, backend fallback and admin-toggle default; deploy and verify the live manual hold.
+- [x] Disable Mobile Legends name/UID API checks in Manual and remove the storefront verification prerequisite; deploy v37, verify live Manual responses, and pass all 101 regression tests. Paid authenticated checkout remains covered by the existing external-sign-in blocker above.

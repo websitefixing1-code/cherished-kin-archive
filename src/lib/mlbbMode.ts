@@ -13,3 +13,10 @@ export async function isMlbbAutoEnabled(admin: any): Promise<boolean> {
     return false;
   }
 }
+
+// Check the persisted mode immediately before any player/name API request.
+// deno-lint-ignore no-explicit-any
+export async function withMlbbPlayerChecks<T>(admin: any, disabled: () => T, check: () => Promise<T>): Promise<T> {
+  if (!(await isMlbbAutoEnabled(admin))) return disabled();
+  return check();
+}

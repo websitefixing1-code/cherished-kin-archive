@@ -1,4 +1,4 @@
-import { isMlbbAutoEnabled } from "../_shared/mlbbMode.ts";
+import { isMlbbAutoEnabled, withMlbbPlayerChecks } from "../_shared/mlbbMode.ts";
 import { FRIENDLY as PAY_FRIENDLY, logPaymentEvent } from "../_shared/paymentLog.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { resolveUgProducts, classifyTopupResponse, decideOutcome, stateFromUgStatus, expandForPurchaseQuantity, ugCatalogIdForPackage, UG_MAX_RETRIES } from "./fulfillment.ts";
@@ -533,7 +533,14 @@ Deno.serve(async (req)=>{
     if (data?.length) await log(id, "cancelled", note + " – nothing was charged");
   }
   try {
+    if (action === "processing-mode") {
+      const auto_enabled = await isMlbbAutoEnabled(admin);
+      return json({ success: true, auto_enabled, verification_required: auto_enabled });
+    }
     if (action === "player-info") {
+      return await withMlbbPlayerChecks(admin,
+        () => json({ success: true, manual: true, verified: false, player_name: null }),
+        async () => {
       const uid = String(body.uid ?? "").trim(), zone = String(body.zone_id ?? "").trim();
       if (!/^\d{3,15}$/.test(uid)) return json({ success: false, code: "INVALID_UID", message: "Please enter a valid Player ID (numbers only)." });
       if (!/^\d{1,8}$/.test(zone)) return json({ success: false, code: "INVALID_ZONE", message: "Please enter a valid Zone ID (numbers only)." });
@@ -576,6 +583,7 @@ Deno.serve(async (req)=>{
         : res.status === 429 ? "Too many checks right now. Please wait a few seconds and try again."
         : b?.error?.message || "We couldn't verify this account right now. Please check your IDs and try again.";
       return json({ success: false, code: code === "NO_NAME" ? "PLAYER_NOT_FOUND" : code, message: msg });
+        });
     }
     if (action === "products") {
       const { data } = await admin.from("ug_public_products").select("*").order("diamonds");
