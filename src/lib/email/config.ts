@@ -1,0 +1,3 @@
+// Public external-project configuration; credentials belong only in server handlers.
+export const EMAIL_DATABASE_URL = "https://iwcqutzgtpbdowghalnl.supabase.co";
+export const EMAIL_DATABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml3Y3F1dHpndHBiZG93Z2hhbG5sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjEwMDkxNDYsImV4cCI6MjA3NjU4NTE0Nn0.f_NA471WGd5doUunIq39i3kh1NXYA70g1vVwTJU70P4";

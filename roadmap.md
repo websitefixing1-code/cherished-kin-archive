@@ -1,3 +1,7 @@
+- [ ] Gmail: add isolated external-backend email settings, consent, queue, safe dispatch, reminders and logs without changing payments.
+- [ ] Gmail: add admin email management and customer email preferences, then verify authenticated flows and regression tests.
+- [ ] Gmail: send the approved first test to websitefixing1@gmail.com and record the real Gmail result.
+- [ ] Gmail: activate production scheduling only after a configured recipient, successful test and publication; sending stays OFF meanwhile.
 - [x] Confirm the reported TypeScript diagnostic is stale: `src/lib/utils.ts` has six lines and the current typecheck passes.
 - [x] Trace Mobile Legends wallet and QR checkout, payment completion, admin order lists, and UG client calls.
 - [x] Apply approved source changes: H3 secret-name validation; H6 password recovery route; H7 replace simulated legacy auth with real login; targeted source-map-js/js-yaml overrides; remove typography plugin after confirming no prose utility usage and successful production build.
