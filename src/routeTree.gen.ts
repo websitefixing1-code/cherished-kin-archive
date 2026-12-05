@@ -54,6 +54,7 @@ import { Route as ProductThumbnailDesignRouteImport } from './routes/product.thu
 import { Route as ProductTiktokCoinsRouteImport } from './routes/product.tiktok-coins'
 import { Route as ProductUnipinUcRouteImport } from './routes/product.unipin-uc'
 import { Route as ProductYoutubePremiumRouteImport } from './routes/product.youtube-premium'
+import { Route as ApiPublicEmailDispatchRouteImport } from './routes/api/public/email-dispatch'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -280,6 +281,11 @@ const ProductYoutubePremiumRoute = ProductYoutubePremiumRouteImport.update({
   path: '/product/youtube-premium',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicEmailDispatchRoute = ApiPublicEmailDispatchRouteImport.update({
+  id: '/api/public/email-dispatch',
+  path: '/api/public/email-dispatch',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -327,6 +333,7 @@ export interface FileRoutesByFullPath {
   '/product/tiktok-coins': typeof ProductTiktokCoinsRoute
   '/product/unipin-uc': typeof ProductUnipinUcRoute
   '/product/youtube-premium': typeof ProductYoutubePremiumRoute
+  '/api/public/email-dispatch': typeof ApiPublicEmailDispatchRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -374,6 +381,7 @@ export interface FileRoutesByTo {
   '/product/tiktok-coins': typeof ProductTiktokCoinsRoute
   '/product/unipin-uc': typeof ProductUnipinUcRoute
   '/product/youtube-premium': typeof ProductYoutubePremiumRoute
+  '/api/public/email-dispatch': typeof ApiPublicEmailDispatchRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -422,6 +430,7 @@ export interface FileRoutesById {
   '/product/tiktok-coins': typeof ProductTiktokCoinsRoute
   '/product/unipin-uc': typeof ProductUnipinUcRoute
   '/product/youtube-premium': typeof ProductYoutubePremiumRoute
+  '/api/public/email-dispatch': typeof ApiPublicEmailDispatchRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -471,6 +480,7 @@ export interface FileRouteTypes {
     | '/product/tiktok-coins'
     | '/product/unipin-uc'
     | '/product/youtube-premium'
+    | '/api/public/email-dispatch'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -518,6 +528,7 @@ export interface FileRouteTypes {
     | '/product/tiktok-coins'
     | '/product/unipin-uc'
     | '/product/youtube-premium'
+    | '/api/public/email-dispatch'
   id:
     | '__root__'
     | '/'
@@ -565,6 +576,7 @@ export interface FileRouteTypes {
     | '/product/tiktok-coins'
     | '/product/unipin-uc'
     | '/product/youtube-premium'
+    | '/api/public/email-dispatch'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -613,6 +625,7 @@ export interface RootRouteChildren {
   ProductTiktokCoinsRoute: typeof ProductTiktokCoinsRoute
   ProductUnipinUcRoute: typeof ProductUnipinUcRoute
   ProductYoutubePremiumRoute: typeof ProductYoutubePremiumRoute
+  ApiPublicEmailDispatchRoute: typeof ApiPublicEmailDispatchRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -932,6 +945,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProductYoutubePremiumRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/email-dispatch': {
+      id: '/api/public/email-dispatch'
+      path: '/api/public/email-dispatch'
+      fullPath: '/api/public/email-dispatch'
+      preLoaderRoute: typeof ApiPublicEmailDispatchRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -981,6 +1001,7 @@ const rootRouteChildren: RootRouteChildren = {
   ProductTiktokCoinsRoute: ProductTiktokCoinsRoute,
   ProductUnipinUcRoute: ProductUnipinUcRoute,
   ProductYoutubePremiumRoute: ProductYoutubePremiumRoute,
+  ApiPublicEmailDispatchRoute: ApiPublicEmailDispatchRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
